@@ -1313,7 +1313,7 @@ void nmethod::verify_post_call_nops() {
         int32_t cb_offset = (safepoint_addr - (address) (CodeBlob*) this);
         // If the values are representable, this would modify the instruction sequence,
         // which is not a problem because in that case the assertion would be triggered.
-        bool can_patch = nop->patch(pair_index, cb_offset);
+        bool can_patch = nop->patch(pair_index, cb_offset, compile_id(), (CompLevel) comp_level());
         assert(!can_patch, "if can be patched, it should have been patched already");
       } else {
         CodeBlob* cb = (CodeBlob*) (safepoint_addr - decoded_offset);
@@ -2145,7 +2145,7 @@ static void install_post_call_nop_displacement(nmethod* nm, address pc) {
   int oopmap_slot = nm->oop_maps()->find_slot_for_offset(int((intptr_t) pc - (intptr_t) nm->code_begin()));
   if (oopmap_slot < 0) { // this can happen at asynchronous (non-safepoint) stackwalks
     log_debug(codecache)("failed to find oopmap for cb: " INTPTR_FORMAT " offset: %d", cbaddr, (int) offset);
-  } else if (!nop->patch(oopmap_slot, offset)) {
+  } else if (!nop->patch(oopmap_slot, offset, nm->compile_id(), (CompLevel) nm->comp_level())) {
     log_debug(codecache)("failed to encode %d %d", oopmap_slot, (int) offset);
   }
 }

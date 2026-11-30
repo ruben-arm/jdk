@@ -28,6 +28,7 @@
 #define CPU_AARCH64_NATIVEINST_AARCH64_HPP
 
 #include "asm/assembler.hpp"
+#include "code/codeCache.hpp"
 #include "memory/heap.hpp"
 #include "runtime/icache.hpp"
 #include "runtime/os.hpp"
@@ -677,7 +678,8 @@ public:
 
     uint32_t field_shift = Instruction_aarch64::extract(metadata_slot, 22, 21);
     uint32_t field_imm = Instruction_aarch64::extract(metadata_slot, 20, 5);
-    if (is_match_direct_form(metadata_slot)) {
+    bool is_direct = is_match_direct_form(metadata_slot);
+    if (is_direct) {
       uint32_t field_opcode = Instruction_aarch64::extract(metadata_slot, 29, 29) ^ 1;
 
       uint32_t slot_value = (((field_imm << 2) | field_shift) << 1) | field_opcode;
@@ -686,6 +688,15 @@ public:
 
       if (cb_blocks_offset == 0) {
         if (oopmap_slot == 0) {
+          if (log_is_enabled(Debug, postcallnops)) {
+            CodeBlob* cb = CodeCache::find_blob((void*) this);
+            if (cb != nullptr && cb->is_nmethod()) {
+              int32_t offset = (address) this - (address) cb;
+              int comp_id = ((nmethod*) cb)->compile_id();
+              int comp_level = ((nmethod*) cb)->comp_level();
+              log_debug(postcallnops)("%s %d %d - empty slot at 0x%x", __func__, comp_id, comp_level, offset);
+            }
+          }
           return false; // no information stored
         }
 
@@ -708,12 +719,21 @@ public:
     cb_offset += static_cast<int32_t>((intptr_t) this % block_size);
     cb_offset -= header_size;
 
+    if (log_is_enabled(Debug, postcallnops)) {
+      CodeBlob* cb = CodeCache::find_blob((void*) this);
+      if (cb != nullptr && cb->is_nmethod()) {
+        int comp_id = ((nmethod*) cb)->compile_id();
+        int comp_level = ((nmethod*) cb)->comp_level();
+        log_debug(postcallnops)("%s %d %d 0x%x 0x%x %s - success", __func__, comp_id, comp_level, oopmap_slot, cb_offset,
+                                is_direct ? "direct" : "stub");
+      }
+    }
     return true;
   }
 
-  bool patch(int32_t oopmap_slot, int32_t cb_offset);
+  bool patch(int32_t oopmap_slot, int32_t cb_offset, uint comp_id, CompLevel level);
   bool patch_stub(uint32_t* out_stub_slot_value, int32_t oopmap_slot,
-                  int32_t cb_offset, address stub_slot);
+                  int32_t cb_offset, address stub_slot, uint comp_id, CompLevel level);
   void make_deopt();
 
 #ifdef ASSERT

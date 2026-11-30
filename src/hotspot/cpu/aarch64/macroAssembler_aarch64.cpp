@@ -1154,7 +1154,7 @@ void MacroAssembler::post_call_nop() {
   movk(zr, 0);
 }
 
-bool MacroAssembler::post_call_nop(int32_t oopmap_slot, int32_t cb_offset) {
+bool MacroAssembler::post_call_nop(int32_t oopmap_slot, int32_t cb_offset, uint comp_id, CompLevel level) {
   assert(Continuations::enabled(), "should not be called");
 
   InstructionMark im(this);
@@ -1166,7 +1166,7 @@ bool MacroAssembler::post_call_nop(int32_t oopmap_slot, int32_t cb_offset) {
     return false;
   }
 
-  return nativePostCallNop_at(post_call_nop_addr)->patch(oopmap_slot, cb_offset);
+  return nativePostCallNop_at(post_call_nop_addr)->patch(oopmap_slot, cb_offset, comp_id, level);
 }
 
 // these are no-ops overridden by InterpreterMacroAssembler

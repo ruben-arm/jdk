@@ -371,7 +371,8 @@ void NativePostCallNop::make_deopt() {
   NativeDeoptInstruction::insert(addr_at(0));
 }
 
-bool NativePostCallNop::patch(int32_t oopmap_slot, int32_t cb_offset) {
+bool NativePostCallNop::patch(int32_t oopmap_slot, int32_t cb_offset,
+                              uint comp_id, CompLevel level) {
 #ifdef ASSERT
   patch_precondition(oopmap_slot, cb_offset, /* allow_non_empty */ true);
 
@@ -379,6 +380,7 @@ bool NativePostCallNop::patch(int32_t oopmap_slot, int32_t cb_offset) {
     /* To facilitate verification of the scenario in which
      * direct form is not sufficient to hold the values,
      * reduce the accepted set of values in debug builds. */
+    log_debug(postcallnops)("%s %d %d 0x%x 0x%x - not enough bits for fields (debug)", __func__, comp_id, level, oopmap_slot, cb_offset);
     return false;
   }
 #endif
@@ -395,6 +397,7 @@ bool NativePostCallNop::patch(int32_t oopmap_slot, int32_t cb_offset) {
   uint32_t cb_blocks_offset_masked = (uint32_t) cb_blocks_offset & 0x3ff;
   if (cb_blocks_offset_masked != (uint32_t) cb_blocks_offset ||
       oopmap_slot_adjusted_masked != (uint32_t) oopmap_slot_adjusted) {
+    log_debug(postcallnops)("%s %d %d 0x%x 0x%x - not enough bits for fields", __func__, comp_id, level, oopmap_slot, cb_offset);
     return false;
   }
 
@@ -415,13 +418,16 @@ bool NativePostCallNop::patch(int32_t oopmap_slot, int32_t cb_offset) {
   verify(cb_offset, oopmap_slot);
 #endif
 
+  log_debug(postcallnops)("%s %d %d 0x%x 0x%x - success", __func__, comp_id, level, oopmap_slot, cb_offset);
   return true; // successfully encoded
 }
 
 bool NativePostCallNop::patch_stub(uint32_t* out_stub_slot_value,
                                    int32_t oopmap_slot,
                                    int32_t cb_offset,
-                                   address metadata_stub_slot_addr) {
+                                   address metadata_stub_slot_addr,
+                                   uint comp_id,
+                                   CompLevel level) {
 #ifdef ASSERT
   patch_precondition(oopmap_slot, cb_offset, /* allow_non_empty */ false);
 #endif
@@ -432,6 +438,7 @@ bool NativePostCallNop::patch_stub(uint32_t* out_stub_slot_value,
   uint32_t oopmap_slot_masked = (uint32_t) oopmap_slot & 0xffff;
   if (cb_blocks_offset_masked != (uint32_t) cb_blocks_offset ||
       oopmap_slot_masked != (uint32_t) oopmap_slot) {
+    log_debug(postcallnops)("%s %d %d 0x%x 0x%x - not enough bits for fields", __func__, comp_id, level, oopmap_slot, cb_offset);
     return false;
   }
 
@@ -445,6 +452,7 @@ bool NativePostCallNop::patch_stub(uint32_t* out_stub_slot_value,
   stub_offset /= instruction_size;
   uint32_t stub_offset_masked = stub_offset & 0x3ffff;
   if (stub_offset_masked != stub_offset) {
+    log_debug(postcallnops)("%s %d %d 0x%x 0x%x - not enough bits for offset 0x%x", __func__, comp_id, level, oopmap_slot, cb_offset, stub_offset);
     return false;
   }
 
@@ -458,6 +466,8 @@ bool NativePostCallNop::patch_stub(uint32_t* out_stub_slot_value,
   assert(is_match_stub_form(*(uint32_t*)offset_metadata_addr), "unexpected output form");
 
   *out_stub_slot_value = (oopmap_slot_masked << 16) | cb_blocks_offset_masked;
+
+  log_debug(postcallnops)("%s %d %d 0x%x 0x%x - success", __func__, comp_id, level, oopmap_slot, cb_offset);
   return true;
 }
 

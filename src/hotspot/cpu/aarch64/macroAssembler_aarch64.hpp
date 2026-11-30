@@ -849,7 +849,7 @@ public:
 
   // nop
   void post_call_nop();
-  bool post_call_nop(int32_t oopmap_slot, int32_t cb_offset);
+  bool post_call_nop(int32_t oopmap_slot, int32_t cb_offset, uint comp_id, CompLevel level);
 
   // Stack frame creation/removal
   void enter(bool strip_ret_addr = false);

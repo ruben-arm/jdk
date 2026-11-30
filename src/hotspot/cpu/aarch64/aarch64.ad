@@ -2884,7 +2884,9 @@ static void emit_post_call_nop_stub(C2_MacroAssembler& masm,
   address stub_slot = masm.pc();
 
   uint32_t stub_slot_value;
-  if (nop->patch_stub(&stub_slot_value, oopmap_slot, cb_to_nop_offset, stub_slot)) {
+  ciEnv* ci_env = ciEnv::current();
+  if (nop->patch_stub(&stub_slot_value, oopmap_slot, cb_to_nop_offset, stub_slot,
+                      ci_env->compile_id(), (CompLevel) ci_env->comp_level())) {
     masm.emit_int32(stub_slot_value);
 
 #ifdef ASSERT
@@ -2923,7 +2925,8 @@ static void emit_post_call_nop(C2_MacroAssembler* masm, const MachCallNode* call
   int32_t cb_offset = nop_offset + CodeBlob::align_code_offset(sizeof(nmethod));
   cb_offset += __ code()->total_offset_of(__ code()->insts());
 
-  if (!__ post_call_nop(oopmap_slot, cb_offset)) {
+  ciEnv* ci_env = ciEnv::current();
+  if (!__ post_call_nop(oopmap_slot, cb_offset, ci_env->compile_id(), (CompLevel) ci_env->comp_level())) {
     if (is_in_scratch_emit_size) return;
 
     // The metadata did not fit into the slot. Try storing at a 32-bit metadata stub.

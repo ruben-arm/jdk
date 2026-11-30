@@ -2471,6 +2471,14 @@ void CompileBroker::collect_statistics(CompilerThread* thread, elapsedTimer time
   // Check if compiled code was invalidated already
   bool invalidated = !not_used_aot_code && (code == nullptr || code->compile_id() != compile_id);
 
+  if (!success) {
+    log_debug(postcallnops)("%s %d %d - method compilation failed", __func__, compile_id, comp_level);
+  } else if (invalidated) {
+    log_debug(postcallnops)("%s %d %d - method successfully compiled but invalidated", __func__, compile_id, comp_level);
+  } else {
+    log_debug(postcallnops)("%s %d %d - method successfully compiled and installed", __func__, compile_id, comp_level);
+  }
+
   CompilerCounters* counters = thread->counters();
 
   MutexLocker locker(CompileStatistics_lock);
